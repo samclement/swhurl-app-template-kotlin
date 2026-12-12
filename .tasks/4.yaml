@@ -1,0 +1,43 @@
+id: 4
+title: Wire reconcile and publish the Kotlin reusable workflow
+state: done
+scope:
+  - .github/workflows/app.yml
+  - .github/workflows/template.yml
+  - check-template.sh
+  - README.md
+  - template/build.gradle.kts
+  - template/gradle.properties.tmpl
+  - template/gradle/wrapper/gradle-wrapper.properties
+checks:
+  - bash -n check-template.sh
+  - bash check-template.sh
+  - git diff --check
+  - tk validate
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T20:41:40.994Z
+    commit: 78b0f3a78e78
+    text: Operator approved four-task release plan and upstream reconciliation preserving workflow/dependency updates. Parent fetched origin/main12b4daac5176974957af60a86c499a60e2de7ada; ordinary merge attempted before isolated worker, stop on conflict for operator. Exact renderer13339625f878ad3ad060bebca22fb185df502c92 remotely reachable. Complete Go CI wiring and catalogue api/worker, keep actual generated caller v0.2.25 unchanged until release/seed proof. Candidate main push, all hosted legs and seed digests/revisions/declarations required before new unused v0.2.26 tag; no moving tags/fallbacks. Worker only prepares/validates; parent handles publishing. No platform cutover/Python removal/live app creation.
+  - at: 2026-12-12T20:41:51.581Z
+    commit: a57e020fa08f
+    text: "Upstream merge completed cleanly on main; actual worker base is current main after this approved reconciliation (record exact HEAD when starting). Upstream changed shared workflow renderer pin and Kotlin dependency/Gradle versions; preserve these while wiring Go rendering. Full merged-tree validation required. TypeScript main has a conflict; do not modify or depend on that checkout. Conductor gates tasks: Kotlin release can proceed independently, caller repins wait until both workflow releases/seeds verified. Existing local check compares old baseline: if updated upstream dependency versions require baseline advance use verified actual remote Copier commit, never fabricate working-tree provenance."
+  - at: 2026-12-12T20:47:06.863Z
+    commit: a57e020fa08f
+    text: "Checkpoint at a57e020fa08ff9c2039abe2a872da17824b612ca: Kotlin workflows wired to one 13339625f878ad3ad060bebca22fb185df502c92 CLI and api/worker catalogue selection; merged dependencies and generated caller v0.2.25 unchanged. gh api resolves renderer and actual upstream Copier baseline 12b4daac5176974957af60a86c499a60e2de7ada; git ls-remote saw that origin/main and no v0.2.26 tag. Local workflow probe passed (YAML/Bash, real render/refusals, ordered Gradle answers, unchanged declaration equality gate including mismatch refusal, simulated seed publication and actual v0.2.25 reader with real GH ref resolution; no registry writes), /tmp/kotlin-task4.czgDxa/workflow-probe.log. bash -n check-template.sh, git diff --check, tk validate passed. Next: one leased durable tk done with full check-template.sh against the exact clean scratch renderer; inspect wake result, do not rerun or claim hosted success. Log: /tmp/kotlin-task4.czgDxa/acceptance.log; request kotlin-task4-acceptance-a57e020."
+  - at: 2026-12-12T20:47:07.726Z
+    commit: a57e020fa08f
+    text: "done: Wired Kotlin Template CI to the pinned Go CLI for api/worker, with one validated ordered answer set for render, declaration and seeds. Kept upstream dependencies and v0.2.25 caller; advanced parity to verified upstream Copier. Local gates passed. Hosted CI and registry seeds not verified."
+  - at: 2026-12-12T20:47:07.726Z
+    commit: a57e020fa08f
+    text: "followup: report: Leased tk done passed bash -n check-template.sh, full bash check-template.sh (both Copier parity legs, Gradle/image/declaration/smoke and SQLite restart), git diff --check and tk validate against exact clean scratch renderer. Log: /tmp/kotlin-task4.czgDxa/acceptance.log."
+  - at: 2026-12-12T20:47:07.726Z
+    commit: a57e020fa08f
+    text: "followup: report: Removed workflow Copier/setup-uv, old producer pin, and scheduled-job template matrix entry; retained legacy seed lookup and Python assertions. No source outside scope, runtime/dependency changes, push, tag, or release. Parent to review/land, push exact candidate, verify all hosted legs and registry seed digests, revisions and declarations, then tag unused v0.2.26 immutably."
+  - at: 2026-12-12T21:02:47.741Z
+    commit: a57e020fa08f
+    text: "Reviewer APPROVE candidate main publication: diff/YAML/Bash checks and seed-label Docker CSV parsing passed; parity/smoke/legacy seed logs reviewed; dependencies and v0.2.25 caller preserved; renderer reachable, remote ancestor and v0.2.26 unused. P2 adjacent existing app.yml CSV label transport corrupts labels with3+ published events; separate fix proposed, do not expand candidate. Before tag require exact candidate hosted success, both registry seed digests/revision/declaration/lookup proof. No caller repin/cutover/live app creation."
+  - at: 2026-12-12T21:02:47.903Z
+    commit: a57e020fa08f
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-app-template-kotlin/.dsa/01M9NZVKVS4ZFA54NEG15D0PQA/task-4","branch":"dsa/01M9NZVKVS4ZFA54NEG15D0PQA/task-4","base":"main","onto":"a57e020fa08ff9c2039abe2a872da17824b612ca","start":"a57e020fa08ff9c2039abe2a872da17824b612ca","tree":"4c86d541c7e08b54e00b70532815c244ad79a1a0"}'
