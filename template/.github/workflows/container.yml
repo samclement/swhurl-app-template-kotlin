@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   app:
-    uses: samclement/swhurl-app-template-kotlin/.github/workflows/app.yml@v0.2.25
+    uses: samclement/swhurl-app-template-kotlin/.github/workflows/app.yml@ab963c6a36d1a2ba94e31038fa8955be76c168f3 # v0.2.26

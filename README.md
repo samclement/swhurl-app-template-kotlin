@@ -33,7 +33,7 @@ Every app also has `src/main/resources/asyncapi.yaml`, describing the events it 
 
 Paths are literal. Only `.tmpl` bodies interpret `[[ ]]`; the suffix is removed on output. The root [`template-manifest.json`](template/template-manifest.json) lists files included only for an exact catalogue answer, such as the SQLite migrations. Unlisted files are unconditional. `build.gradle.kts` is literal, so Renovate can update every version in it: it reads the answers from `gradle.properties`, whose `micronautVersion` Renovate updates through a rule in the preset. The Kotlin standard library and `kotlin-reflect` take the Kotlin plugin's version, so one update moves all of Kotlin.
 
-Shared by every Kotlin app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The generated caller still pins `v0.2.25`; this repository's Template workflow calls the local `app.yml` for `api` and `worker`.
+Shared by every Kotlin app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The generated caller pins `v0.2.26` by its full commit SHA (`ab963c6a36d1a2ba94e31038fa8955be76c168f3`); this repository's Template workflow calls the local `app.yml` for `api` and `worker`.
 
 ## The contract with the platform
 
@@ -98,8 +98,9 @@ their normal repositories.
 
 For `api` and `worker`, this compares the whole generated tree, including executable bits, to Copier
 9.18.2 at `12b4daac5176974957af60a86c499a60e2de7ada` (the upstream Copier source with the merged
-dependency updates). The only output exception is `.copier-answers.yml`: no renderer-generated file, update bookkeeping, app name
-or description. Instead the creator writes just `_commit` (the acquired template's verified full SHA)
+dependency updates). The parity check asserts and normalizes only the exact caller pin line from
+`v0.2.25` to the `v0.2.26` release SHA. It excludes `.copier-answers.yml`, which the renderer
+no longer writes. Instead the creator writes just `_commit` (the acquired template's verified full SHA)
 and `kind`, `database`, `api` (the selected catalogue answers) after rendering, refusing to overwrite
 an existing file. The local check verifies a scratch checkout of the historical pin and writes the
 metadata in a separate fixture. Working-tree renders stay metadata-free. The file feeds the existing
@@ -111,10 +112,11 @@ source, and runs the read-only smoke and SQLite restart checks. It does not publ
 
 ## Release bootstrap
 
-Keep the platform's existing Copier pins and the generated workflow pin during verification. Before
-tagging the reusable workflow, verify every hosted Template job at the exact Kotlin candidate
-commit and both published seed images by digest, revision label and declaration. Advance the
-generated caller pin only after the workflow release. Verify the final template commits and the
-first-run seed lookup before repinning the platform and switching the console and `app-repo` to the
-Go creator. That creator must write the seed metadata successfully before it takes a snapshot or
+Before tagging a reusable workflow release, verify every hosted Template job at the exact Kotlin
+candidate commit and both published seed images by digest, revision label and declaration. Advance
+the generated caller pin only after the workflow release. The workflow release SHA is not the
+final template source SHA used for seed lookup. Keep the platform's existing Copier pins until the
+hosted `api` and `worker` legs, published seed images and first-run seed lookup are verified for the
+final source SHA. Only then repin the platform and switch the console and `app-repo` to the Go
+creator. That creator must write the seed metadata successfully before it takes a snapshot or
 creates a repository; the renderer itself never looks up a Git revision or writes provenance.
