@@ -5,9 +5,9 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
 import io.micronaut.context.annotation.Property
-{%- endif %}
+[[- end ]]
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
 import jakarta.inject.Inject
@@ -21,9 +21,9 @@ import java.security.PrivateKey
 import java.security.Signature
 import java.security.interfaces.RSAPublicKey
 import java.util.Base64
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
 import tools.jackson.dataformat.yaml.YAMLMapper
-{%- endif %}
+[[- end ]]
 
 private const val ISSUER = "https://kubernetes.default.svc.cluster.local"
 
@@ -31,9 +31,9 @@ private const val ISSUER = "https://kubernetes.default.svc.cluster.local"
 // Tokens are signed with a key made for the test, as the cluster signs real ones.
 @MicronautTest
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
 @Property(name = "database.path", value = "build/test-http.db")
-{%- endif %}
+[[- end ]]
 class HttpTest : TestPropertyProvider {
     private val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
     private val encoder = Base64.getUrlEncoder().withoutPadding()
@@ -84,7 +84,7 @@ class HttpTest : TestPropertyProvider {
         assertEquals("""{"ok":true}""", client.toBlocking().retrieve("/healthz"))
     }
 
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
     @Test
     fun `the API description is served`() {
         val served = client.toBlocking().retrieve("/openapi.yaml")
@@ -95,7 +95,7 @@ class HttpTest : TestPropertyProvider {
         assertEquals("Orders, kept for a year", info.get("description").asString())
     }
 
-{% endif %}
+[[ end ]]
     @Test
     fun `root says hello to anyone and to a signed-in person`() {
         val anonymous = client.toBlocking().retrieve("/")

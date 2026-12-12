@@ -11,7 +11,7 @@ import io.micronaut.http.annotation.Post
 import io.micronaut.http.annotation.RequestFilter
 import io.micronaut.http.annotation.ServerFilter
 import io.micronaut.serde.annotation.Serdeable
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
 import io.swagger.v3.oas.annotations.Hidden
 import io.swagger.v3.oas.annotations.OpenAPIDefinition
 import io.swagger.v3.oas.annotations.Operation
@@ -19,7 +19,7 @@ import io.swagger.v3.oas.annotations.info.Info
 import tools.jackson.databind.node.ObjectNode
 import tools.jackson.dataformat.yaml.YAMLMapper
 import tools.jackson.dataformat.yaml.YAMLWriteFeature
-{%- endif %}
+[[- end ]]
 import io.opentelemetry.api.trace.Span
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
@@ -74,38 +74,38 @@ class CallerFilter(private val platform: Platform) {
     }
 }
 
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
 // What this app offers other apps: src/main/resources/openapi.yaml is generated from the routes
 // below (./gradlew openapi), committed, and served at /openapi.yaml. The platform reads the file.
-@OpenAPIDefinition(info = Info(title = {{ app_name | tojson }}, version = "0.1.0", description = {{ description | tojson | replace('$', '\\$') }}))
-{%- endif %}
+@OpenAPIDefinition(info = Info(title = [[ json .AppName ]], version = "0.1.0", description = [[ replace (json .Description) "$" "\\$" ]]))
+[[- end ]]
 @Controller
 class HttpController(
     @Value("\${otel.service.name:swhurl-app}") private val serviceName: String,
     private val platform: Platform,
     private val events: Events,
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
     private val database: Database,
-{%- endif %}
+[[- end ]]
 ) {
     private val log = LoggerFactory.getLogger(HttpController::class.java)
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
     private val yaml = YAMLMapper.builder()
         .disable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
         .enable(YAMLWriteFeature.MINIMIZE_QUOTES)
         .build()
-{%- endif %}
+[[- end ]]
 
-    // The platform's readiness and liveness probe: the app answers only once started{% if database == 'sqlite' %} (the database
-    // opens and migrates at startup){% endif %}, and reports not ready until its feature flag overrides have arrived
+    // The platform's readiness and liveness probe: the app answers only once started[[ if eq .Database "sqlite" ]] (the database
+    // opens and migrates at startup)[[ end ]], and reports not ready until its feature flag overrides have arrived
     // (at most 5 s; FlagWatcher). Probe requests are not traced.
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
     @Hidden
-{%- endif %}
+[[- end ]]
     @Get("/healthz")
     fun health(): HttpResponse<Health> =
         if (Flags.store.loaded) HttpResponse.ok(Health(true)) else HttpResponse.status<Health>(HttpStatus.SERVICE_UNAVAILABLE).body(Health(false))
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
 
     // The description itself, as other apps and people fetch it: named and described as the platform runs
     // this app (SWHURL_APP; SWHURL_DESCRIPTION, from swhurl.yaml), so an image built for another app says the
@@ -123,7 +123,7 @@ class HttpController(
         description?.let { info.put("description", it) }
         return yaml.writeValueAsString(document)
     }
-{%- endif %}
+[[- end ]]
 
     private fun caller(request: HttpRequest<*>): Caller =
         request.getAttribute(CALLER, Caller::class.java).orElse(Caller("anonymous", null))
@@ -143,9 +143,9 @@ class HttpController(
     // An example of calling another app: GET /call/orders asks the app "orders" for its "/" and returns
     // what it said. It works once the platform grants this app the call (make app-calls).
     // onBehalfOf tells orders who is signed in here, so its "/" names this app and that person.
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
     @Operation(summary = "Ask another app for its greeting (an example of calling)")
-{%- endif %}
+[[- end ]]
     @Get("/call/{name}")
     fun call(@PathVariable name: String, request: HttpRequest<*>): HttpResponse<Called> {
         val result = try {
@@ -161,9 +161,9 @@ class HttpController(
 
     // An example of notifying the team: POST /notify sends a message to the notification channel of
     // the team that owns this app, and says whether the platform accepted it.
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
     @Operation(summary = "Send a message to the team's notification channel (an example)")
-{%- endif %}
+[[- end ]]
     @Post("/notify")
     fun notifyTeam(request: HttpRequest<*>): Notified {
         val sent = platform.notify(
@@ -175,14 +175,14 @@ class HttpController(
     }
 
     // The caller is a signed-in person (sign-in happens before requests reach the app), another app, or anonymous.
-{%- if api == 'openapi' %}
+[[- if eq .API "openapi" ]]
     @Operation(summary = "Say hello and name the caller")
-{%- endif %}
+[[- end ]]
     @Get("/")
     fun hello(request: HttpRequest<*>): Hello {
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
         val visits = database.recordVisit("/")
-{%- endif %}
+[[- end ]]
         // An example of publishing: "visited" is described in asyncapi.yaml, which is what lets other
         // apps find it and subscribe. Off the platform the payload is still checked, and nothing is sent.
         listOf("visited").forEach { declared ->
@@ -197,6 +197,6 @@ class HttpController(
         logged(request, 200)
         // An example of a feature flag: shout is declared in swhurl.yaml, on in staging only.
         val greeting = "hello from $serviceName"
-        return Hello(if (Flags.shout) greeting.uppercase() else greeting, serviceName, caller(request), {% if database == 'sqlite' %}visits{% else %}null{% endif %})
+        return Hello(if (Flags.shout) greeting.uppercase() else greeting, serviceName, caller(request), [[ if eq .Database "sqlite" ]]visits[[ else ]]null[[ end ]])
     }
 }

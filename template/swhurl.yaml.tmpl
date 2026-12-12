@@ -4,20 +4,20 @@
 # Identity: what the app is
 version: 1
 stack: kotlin
-kind: {{ kind }}
+kind: [[ .Kind ]]
 # One line saying what the app does: the platform passes it to the app as SWHURL_DESCRIPTION
-description: {{ description | tojson }}
+description: [[ json .Description ]]
 
 # Needs: what the image needs to run
-{%- if kind == 'web' %}
+[[- if eq .Kind "web" ]]
 port: 8080
 healthPath: /healthz
-{%- endif %}
+[[- end ]]
 uid: 65532
 telemetry: otlp
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
 database: sqlite
-{%- endif %}
+[[- end ]]
 # The JVM's minimum: more than the platform's defaults (10m, 32Mi, limit 128Mi).
 resources:
   cpu: 100m
@@ -28,10 +28,10 @@ resources:
 # Its API description (served, and kept in the repository) and its events. The platform reads both
 # files for every image; the events file says what the app publishes.
 provides:
-{%- if kind == 'web' and api == 'openapi' %}
+[[- if and (eq .Kind "web") (eq .API "openapi") ]]
   api: /openapi.yaml
   apiFile: src/main/resources/openapi.yaml
-{%- endif %}
+[[- end ]]
   eventsFile: src/main/resources/asyncapi.yaml
 # Feature flags: typed, with a value per environment; the build generates the Flags object from them.
 # https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#feature-flags
@@ -41,12 +41,6 @@ flags:
     description: Say hello in capitals
     default: false
     staging: true
-{%- if kind == 'job' %}
-  fail-run:
-    type: boolean
-    description: Make the example run fail, to see a failed run reported
-    default: false
-{%- endif %}
 
 # Grants are set on the platform, not here: the team, who can reach the app, the apps it calls, the
 # events it receives and its alerts (the console's New app form and app page, or make app-*).
