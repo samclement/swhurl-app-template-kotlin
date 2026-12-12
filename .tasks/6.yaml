@@ -1,0 +1,39 @@
+id: 6
+title: Pin generated Kotlin callers to the verified immutable workflow
+state: done
+scope:
+  - template/.github/workflows/container.yml
+  - check-template.sh
+  - README.md
+checks:
+  - bash -n check-template.sh
+  - bash check-template.sh
+  - git diff --check
+  - tk validate
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T21:34:55.327Z
+    commit: ab963c6a36d1
+    text: "Approved release-plan task3. Both release gates satisfied: TypeScriptv0.2.27=f19ea8533fecdfc7f38ffe1497a754a57fcb7f7e and Kotlinv0.2.26=ab963c6a36d1a2ba94e31038fa8955be76c168f3 remotely verified with exact hosted/registry seeds reviewer-approved. Pin generated uses line to full Kotlin release SHA, v0.2.26 comment, preserve inputs/permissions. Historical parity may normalize ONLY exact expected old/new caller line; all other byte/mode/declaration/runtime checks retained. Validate local suite and workflow inputs, worker no pushes. Parent review/land/push, then both hosted legs/registry seeds required for new source SHA; workflow-release identity differs from template source identity. No live app creation/platform cutover/Python removal/new deps/adjacent CSV fix."
+  - at: 2026-12-12T21:37:39.219Z
+    commit: ab963c6a36d1
+    text: "Checkpoint at ab963c6a36d1: pinned the generated caller to the exact v0.2.26 workflow SHA, adjusted parity only for the asserted old/new full caller line, and clarified seed source identity in README. /tmp/kotlin-task6.D6OVlW/probe.sh passed: git ls-remote and gh api at full SHA, byte match with Git object, actual Go-rendered api/worker YAML accepted by released workflow_call (no inputs/secrets, template=false, app-type empty), unchanged permissions/triggers, and negative parity fixtures (wrong old/new pin, duplicate line, permissions, executable bit). bash -n, git diff --check and tk validate passed. Next: one leased durable tk done (request kotlin-task6-acceptance-ab963c6, /tmp/kotlin-task6.D6OVlW/acceptance.log) against clean exact 13339625f878ad3ad060bebca22fb185df502c92 renderer. On wake inspect exit/checks; no duplicate build. Final hosted source SHA/seeds/first-run lookup remain post-parent-review/land/push."
+  - at: 2026-12-12T21:40:03.383Z
+    commit: ab963c6a36d1
+    text: "done: Pinned new Kotlin callers to released workflow ab963c6a36d1 (v0.2.26), unchanged inputs and permissions. Asserted exact pin lines before historical parity normalization. Full local checks passed; final hosted source and seeds remain pending."
+  - at: 2026-12-12T21:40:03.383Z
+    commit: ab963c6a36d1
+    text: "followup: report: Verified remote v0.2.26 tag and fetched GitHub app.yml at ab963c6a36d1a2ba94e31038fa8955be76c168f3 (SHA-256 0ca2eb7cf95684deb8b1baba90c81557aa423cb2b74c506480b12072d48d2642), byte-matched with git show. Rendered api and worker with the pinned Go CLI and parsed YAML (yq): released workflow_call requires no provided inputs or secrets (template=false, app-type empty); generated triggers and contents:read/packages:write unchanged. Probe: bash /tmp/kotlin-task6.D6OVlW/probe.sh; /tmp/kotlin-task6.D6OVlW/workflow-and-parity.log."
+  - at: 2026-12-12T21:40:03.383Z
+    commit: ab963c6a36d1
+    text: "followup: report: Probe ran the actual parity block and diff; exact change accepted, unexpected old/new lines, duplicate new line, changed permissions and changed executable bit rejected. Leased tk done ran bash -n check-template.sh, full bash check-template.sh against clean renderer 13339625f878ad3ad060bebca22fb185df502c92 (both parity/metadata/name/declaration legs, Gradle check shadowJar copyAgent and image declaration, read-only runtime smoke, SQLite restart), git diff --check, tk validate. /tmp/kotlin-task6.D6OVlW/acceptance.log."
+  - at: 2026-12-12T21:40:03.383Z
+    commit: ab963c6a36d1
+    text: "followup: report: Only the old floating caller ref was removed; no reusable workflow source, dependencies, platform, CSV path, live app, push, publish or cutover changes. Parent to review/land/push, then verify both hosted Template legs, seed digests/revision/declarations and first-run lookup at the final template SOURCE SHA before the platform repin/cutover. That SHA is distinct from the reusable workflow release SHA."
+  - at: 2026-12-12T21:43:33.999Z
+    commit: ab963c6a36d1
+    text: "Reviewer APPROVE publication: three-file pin/exact parity/docs change only; remotev0.2.26=ab963c6a and workflow bytes matched, rendered caller contracts and permissions unchanged. Syntax/whitespace and negative parity/full logs reviewed; no heavy rerun. After push require both hosted legs/actual registry seeds at new final sourceSHA, no live first-run creator claim."
+  - at: 2026-12-12T21:43:34.163Z
+    commit: ab963c6a36d1
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-app-template-kotlin/.dsa/01M9P2WVJKVGZYW9BJPDP23YS4/kotlin-task-6","branch":"dsa/01M9P2WVJKVGZYW9BJPDP23YS4/kotlin-task-6","base":"main","onto":"ab963c6a36d1a2ba94e31038fa8955be76c168f3","start":"ab963c6a36d1a2ba94e31038fa8955be76c168f3","tree":"6ae2baa39550c501be68a03b7872f2d5b6be60d8"}'
