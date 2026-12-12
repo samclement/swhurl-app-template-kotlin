@@ -167,6 +167,18 @@ for path in app.rglob('*'):
         peer = old / relative
         assert peer.is_file(), relative
         assert bool(path.stat().st_mode & 0o111) == bool(peer.stat().st_mode & 0o111), relative
+
+# The historical Copier caller predates the immutable workflow pin.
+caller = '.github/workflows/container.yml'
+uses = b'    uses: samclement/swhurl-app-template-kotlin/.github/workflows/app.yml@'
+old_pin = uses + b'v0.2.25\n'
+new_pin = uses + b'ab963c6a36d1a2ba94e31038fa8955be76c168f3 # v0.2.26\n'
+old_lines = (old / caller).read_bytes().splitlines(keepends=True)
+assert old_lines.count(old_pin) == 1, 'expected exactly one historical workflow pin'
+assert (app / caller).read_bytes().splitlines(keepends=True).count(new_pin) == 1, \
+    'expected exactly one released workflow pin'
+old_lines[old_lines.index(old_pin)] = new_pin
+(old / caller).write_bytes(b''.join(old_lines))
 PY
     rm -- "$old/.copier-answers.yml"
     diff -ru --no-dereference -- "$old" "$app"
