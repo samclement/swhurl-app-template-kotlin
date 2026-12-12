@@ -1,7 +1,7 @@
 name: Template
 
-# Renders the template (as `make app-repo` does) for a set of answers to its questions and runs the
-# shared app checks on each result: type-check, tests, image build and smoke test. Nothing is published.
+# Renders the catalogue's Kotlin app types with Go and runs the shared checks on each result:
+# tests, image build, smoke test and declaration verification. Main publishes the tested seeds.
 
 on:
   push:
@@ -15,21 +15,16 @@ permissions:
 
 jobs:
   app:
-    name: ${{ matrix.answers }}
+    name: ${{ matrix.app-type }}
     strategy:
       fail-fast: false
       matrix:
-        # The platform's app types (swhurl-platform v2/contract/stacks.json, `types`): the only answers copier.yml accepts.
-        # Each is built, smoke-tested and, on main, published as new apps' seed. Keep the first entry first:
-        # app.yml's OCI export proof runs for it.
-        answers:
-          - kind=web database=sqlite api=openapi      # api
-          - kind=worker database=none api=none        # worker
-          - kind=job database=none api=none           # scheduled-job
+        # Kotlin's app types in the pinned platform's v2/contract/stacks.json.
+        app-type: [api, worker]
     uses: ./.github/workflows/app.yml
     with:
       template: true
-      answers: ${{ matrix.answers }}
+      app-type: ${{ matrix.app-type }}
 
   # Seeds are one image per set of answers per main commit: keep 30 days of them. Only versions whose every
   # tag is a seed are deleted; the platform pins a recent commit, and an older one only loses its seeds

@@ -5,8 +5,8 @@ A minimal [Micronaut](https://micronaut.io/) service in Kotlin that runs on the 
 ## Start a new app
 
 The platform console and `make app-repo` still use the previously published Copier revision. This
-checkout is the offline Go-renderer migration, not a production cutover. To create an app with the
-current platform, use **New app** → stack **kotlin**, or from a checkout of the platform:
+checkout and its Template workflow use the Go renderer, but production is not cut over. To create
+an app with the current platform, use **New app** → stack **kotlin**, or from a checkout of the platform:
 
 ```bash
 make app-repo NAME=<app> STACK=kotlin ANSWERS="kind=web database=sqlite"
@@ -33,7 +33,7 @@ Every app also has `src/main/resources/asyncapi.yaml`, describing the events it 
 
 Paths are literal. Only `.tmpl` bodies interpret `[[ ]]`; the suffix is removed on output. The root [`template-manifest.json`](template/template-manifest.json) lists files included only for an exact catalogue answer, such as the SQLite migrations. Unlisted files are unconditional. `build.gradle.kts` is literal, so Renovate can update every version in it: it reads the answers from `gradle.properties`, whose `micronautVersion` Renovate updates through a rule in the preset. The Kotlin standard library and `kotlin-reflect` take the Kotlin plugin's version, so one update moves all of Kotlin.
 
-Shared by every Kotlin app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The generated caller still pins the released workflow; the template repository's Copier-based CI needs the [release bootstrap](#release-bootstrap) before it can check this source tree.
+Shared by every Kotlin app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The generated caller still pins `v0.2.25`; this repository's Template workflow calls the local `app.yml` for `api` and `worker`.
 
 ## The contract with the platform
 
@@ -84,7 +84,7 @@ First builds import the template's shared registry cache, with separate tags for
 
 The run that publishes an image builds, tests and smoke-tests it itself, so the tag and the image's `org.opencontainers.image.revision` label name the same commit; a PR image is never republished, and the generated caller grants only `contents: read` and `packages: write`.
 
-The workflow builds the platform's Go declaration producer from an immutable platform revision, using that module's pinned Go version and dependency checksums. Its source and binary stay outside the app's Docker context. `swhurl-v2 image-declaration --app-dir .` reads `swhurl.yaml` and the documents it names; a refusal stops the build before publication, without a Python fallback. The local template check asserts the image's version-2 declaration, minimum memory and exact API/events/flags document bytes.
+The workflow builds `swhurl-v2` from platform commit `13339625f878ad3ad060bebca22fb185df502c92`, using that module's Go version and dependency checksums. Its source and binary stay outside the app's Docker context. For templates, it renders without provenance metadata and uses the same validated catalogue selection for declaration checks and the ordered seed slug (`kind-database-api`). `swhurl-v2 image-declaration --app-dir .` reads `swhurl.yaml` and the documents it names; a refusal stops the build before publication, without a Python fallback. Both CI and the local template check assert the image's version-2 declaration, minimum memory and exact API/events/flags document bytes.
 
 [Renovate](https://docs.renovatebot.com/) opens the update pull requests; each app's `renovate.json` extends this repository's [`renovate-preset.json`](renovate-preset.json): minor, patch and digest updates merge themselves once every check passes, majors wait for you, and Kotlin and Micronaut plugins are grouped. Keep tests for what the app does; an app without them should set `"automerge": false`.
 
@@ -97,8 +97,8 @@ images. Gradle needs its wrapper and build dependencies available in the contain
 their normal repositories.
 
 For `api` and `worker`, this compares the whole generated tree, including executable bits, to Copier
-9.18.2 at `12de37bc2d7c84ee36bc44295a2aa9459aebd5a6` (the pre-migration source). The only
-output exception is `.copier-answers.yml`: no renderer-generated file, update bookkeeping, app name
+9.18.2 at `12b4daac5176974957af60a86c499a60e2de7ada` (the upstream Copier source with the merged
+dependency updates). The only output exception is `.copier-answers.yml`: no renderer-generated file, update bookkeeping, app name
 or description. Instead the creator writes just `_commit` (the acquired template's verified full SHA)
 and `kind`, `database`, `api` (the selected catalogue answers) after rendering, refusing to overwrite
 an existing file. The local check verifies a scratch checkout of the historical pin and writes the
@@ -111,12 +111,10 @@ source, and runs the read-only smoke and SQLite restart checks. It does not publ
 
 ## Release bootstrap
 
-Keep the platform's existing Copier pins and the released generated workflow pins during offline
-verification. Do not publish this checkout as a working remote template: the existing Template
-workflow still calls Copier. With operator approval, publish the exact platform renderer revision,
-then wire and release the matching reusable workflows against immutable published inputs. Advance
-the generated caller pins only after that release. Verify the final template commits and both seed
-images (including their revision labels and the first-run lookup) before repinning the platform and
-switching the console and `app-repo` to the Go creator. That creator must write the seed metadata
-successfully before it takes a snapshot or creates a repository; the renderer itself never looks up
-a Git revision or writes provenance.
+Keep the platform's existing Copier pins and the generated workflow pin during verification. Before
+tagging the reusable workflow, verify every hosted Template job at the exact Kotlin candidate
+commit and both published seed images by digest, revision label and declaration. Advance the
+generated caller pin only after the workflow release. Verify the final template commits and the
+first-run seed lookup before repinning the platform and switching the console and `app-repo` to the
+Go creator. That creator must write the seed metadata successfully before it takes a snapshot or
+creates a repository; the renderer itself never looks up a Git revision or writes provenance.
