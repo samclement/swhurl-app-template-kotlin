@@ -1,8 +1,8 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.4.21"
-    id("org.jetbrains.kotlin.plugin.allopen") version "2.4.21"
-    id("com.google.devtools.ksp") version "2.3.13"
-    id("io.micronaut.application") version "5.0.2"
+    id("org.jetbrains.kotlin.jvm") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.allopen") version "2.5.0"
+    id("com.google.devtools.ksp") version "2.3.15"
+    id("io.micronaut.application") version "5.1.0"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
@@ -37,9 +37,9 @@ dependencies {
     // always match the compiler that Renovate updates in the plugins block.
     implementation(kotlin("reflect"))
     // To name the caller on a span and carry the trace through events; the agent supplies the implementation.
-    implementation("io.opentelemetry:opentelemetry-api:1.67.0")
+    implementation("io.opentelemetry:opentelemetry-api:1.69.0")
     // Events on the platform's NATS (Events.kt).
-    implementation("io.nats:jnats:2.26.4")
+    implementation("io.nats:jnats:2.27.0")
     // Holds each published event to its schema in asyncapi.yaml, when the app has one (Events.kt).
     // Versions come from the Micronaut platform, like the Jackson they share with it.
     implementation("com.networknt:json-schema-validator")
@@ -56,9 +56,9 @@ dependencies {
         compileOnly("io.micronaut.openapi:micronaut-openapi-annotations")
     }
     if (database == "sqlite") {
-        implementation("org.xerial:sqlite-jdbc:3.54.1.0")
+        implementation("org.xerial:sqlite-jdbc:3.55.0.0")
     }
-    otelAgent("io.opentelemetry.javaagent:opentelemetry-javaagent:2.33.1")
+    otelAgent("io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
