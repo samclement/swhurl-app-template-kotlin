@@ -1,0 +1,39 @@
+id: 3
+title: Preserve Renovate coverage after Kotlin template rename
+state: done
+scope:
+  - .gitignore
+  - copier.yml
+  - template/**
+  - .github/**
+  - README.md
+  - check-template.sh
+  - renovate-preset.json
+checks:
+  - bash check-template.sh
+  - git diff --check
+  - tk validate
+after: []
+reason: null
+notes:
+  - at: 2026-12-12T15:07:07.484Z
+    commit: 12de37bc2d7c
+    text: Reviewer-requested bounded correction of unmerged task2, existing worktree /home/sam/ghq/github.com/samclement/swhurl-app-template-kotlin/.dsa/01M9NAF5RYA6570YTKT0CPS3CA/task-2, original branch dsa/01M9NAF5RYA6570YTKT0CPS3CA/task-2 and base main12de37bc2d7c. Preserve inherited implementation; correct renovate-preset.json regex to match plain and .tmpl gradle.properties, fix README deleted-file link. Add meaningful deterministic regression (check-template.sh suitable) proving matching and rejecting unrelated paths, validate preset JSON. No new dependencies, contract change, refactor, publication, commit/push or live operation. Rerun acceptance and report actual checks in tk notes. Parent lands task2 once only after reviewer clearance, preserves task3 metadata separately. Do not alter dirty main ignore setup or use Git workarounds.
+  - at: 2026-12-12T15:09:47.616Z
+    commit: 12de37bc2d7c
+    text: "done: Restored Micronaut Renovate matching for plain gradle.properties and the renamed .tmpl source. Added offline JSON/regex regression and fixed the README link to the renamed declaration template. All task checks passed; live Renovate and remote CI not run."
+  - at: 2026-12-12T15:09:47.616Z
+    commit: 12de37bc2d7c
+    text: "followup: report: bash -n check-template.sh, gofmt comparison of the embedded check, and the README link target check passed. Before the preset fix, leased bash check-template.sh failed at the new regex regression (exit 1, template/gradle.properties.tmpl did not match), /tmp/kotlin-task3-red.iXnYW3.log."
+  - at: 2026-12-12T15:09:47.616Z
+    commit: 12de37bc2d7c
+    text: "followup: report: tk done under the machine lease passed bash check-template.sh, git diff --check, and tk validate. The helper parses actual preset JSON and uses Go's RE2-compatible regex engine to check root and nested plain names, the renamed source, and unrelated near misses; the inherited render/parity/Gradle/image/runtime/SQLite checks were not weakened. Log: /tmp/kotlin-task3-acceptance.S3jjSw.log."
+  - at: 2026-12-12T15:09:47.616Z
+    commit: 12de37bc2d7c
+    text: "followup: report: Replaced only the obsolete .jinja suffix and README link; all inherited task 2 changes remain uncommitted in the original task-2 worktree. No new dependencies, contract edits, main/sibling source writes, pushes, live operations, or publication. Parent must obtain reviewer clearance, preserve task 3 metadata, and land once under task 2, not task 3."
+  - at: 2026-12-12T15:15:25.783Z
+    commit: 12de37bc2d7c
+    text: Reviewer APPROVE single tk land 3 using original worktree /home/sam/ghq/github.com/samclement/swhurl-app-template-kotlin/.dsa/01M9NAF5RYA6570YTKT0CPS3CA/task-2 and branch dsa/01M9NAF5RYA6570YTKT0CPS3CA/task-2, base main. Lands task2 migration plus task3 correction; task2 stays done, not separately landed, preserve both records. Scope and tips/validation checked by reviewer; green logs reviewed. No manual task mutation or unrelated metadata staging. Operator must resolve main .gitignore/.tasks/.gitignore; no publication approval.
+  - at: 2026-12-12T17:35:44.148Z
+    commit: e1d1794ebb89
+    text: 'landing: {"worker":"/home/sam/ghq/github.com/samclement/swhurl-app-template-kotlin/.dsa/01M9NAF5RYA6570YTKT0CPS3CA/task-2","branch":"dsa/01M9NAF5RYA6570YTKT0CPS3CA/task-2","base":"main","onto":"e1d1794ebb890caa6100c1d532fe8ae54595ba4a","start":"12de37bc2d7c84ee36bc44295a2aa9459aebd5a6","tree":"45c78e146246d72ea225badd379235581fa3ad31"}'
