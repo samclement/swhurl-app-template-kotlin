@@ -4,7 +4,7 @@ cd -- "$(dirname -- "$0")"
 
 platform=${SWHURL_PLATFORM:-/home/sam/ghq/github.com/samclement/swhurl-platform}
 renderer=13339625f878ad3ad060bebca22fb185df502c92
-baseline=12de37bc2d7c84ee36bc44295a2aa9459aebd5a6
+baseline=12b4daac5176974957af60a86c499a60e2de7ada
 contract=$platform/v2/contract/stacks.json
 name=smoke-app
 description='Check "quotes" and $dollars'

@@ -9,19 +9,18 @@ name: App
 # also states what it needs in one config label (platform.swhurl.com/declaration), from swhurl.yaml and the
 # events document it names; v2's image automation reads it with the manifest, and the template's own CI
 # asserts it for every app type.
-# The template's own Template workflow calls it with template: true: it renders the template with
-# Copier into ./app (as the platform's make app-repo does), checks and smoke-tests that, and publishes
-# nothing.
+# The template's own Template workflow calls it with template: true: it renders a catalogue app type
+# with the platform's Go renderer into ./app, checks and smoke-tests it, and publishes a seed on main.
 
 on:
   workflow_call:
     inputs:
       template:
-        description: Render the Copier template into ./app and check that instead (publishes nothing)
+        description: Render the template into ./app and check that instead
         type: boolean
         default: false
-      answers:
-        description: "With template: Copier answers, space-separated key=value (for example kind=worker database=none api=none)"
+      app-type:
+        description: "With template: Kotlin app type from the platform catalogue (api or worker)"
         type: string
         default: ''
 
@@ -104,13 +103,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The platform's own reader for the label an image states about itself, which every build carries.
-      # Pinned, so changing it is a template change.
-      - name: Checkout the platform's Go producer
+      # The same pinned CLI renders templates and produces the declaration label every build carries.
+      - name: Checkout the platform CLI source
         uses: actions/checkout@v7
         with:
           repository: samclement/swhurl-platform
-          ref: 4bc88efee006e24087e613c0ac3394bd5fbae05a
+          ref: 13339625f878ad3ad060bebca22fb185df502c92
           path: .swhurl-platform
           sparse-checkout: v2
           persist-credentials: false
@@ -126,33 +124,38 @@ jobs:
           go-version-file: ${{ runner.temp }}/swhurl-platform/v2/go.mod
           cache: false
 
-      - name: Build the declaration producer outside the app context
+      - name: Build the platform CLI outside the app context
         working-directory: ${{ runner.temp }}/swhurl-platform/v2
         env:
           GOTOOLCHAIN: local
           CGO_ENABLED: '0'
         run: go build -trimpath -o "$RUNNER_TEMP/swhurl-v2" ./cmd/swhurl-v2
 
-      - name: Setup uv (template only)
-        if: inputs.template
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: false
-
       - name: Render the template (template only)
         if: inputs.template
+        id: render
         working-directory: .
         env:
-          ANSWERS: ${{ inputs.answers }}
+          APP_TYPE: ${{ inputs.app-type }}
         run: |
-          data=()
-          for answer in $ANSWERS; do data+=(--data "$answer"); done
-          uvx copier@9.18.2 copy --defaults --vcs-ref HEAD --data app_name=smoke-app "${data[@]}" . app
-          test -f app/.copier-answers.yml && test -f app/swhurl.yaml && grep -q '^# smoke-app$' app/README.md
+          set -Eeuo pipefail
+          contract="$RUNNER_TEMP/swhurl-platform/v2/contract/stacks.json"
+          "$RUNNER_TEMP/swhurl-v2" app-template render --template template --contract "$contract" \
+            --stack kotlin --type "$APP_TYPE" --app smoke-app --out app
+          test -f app/swhurl.yaml
+          grep -q '^# smoke-app$' app/README.md
+          test ! -e app/.copier-answers.yml
+          # The renderer validates this selection; keep its catalogue order equal to the seed reader's.
+          answers=$(jq -er --arg type "$APP_TYPE" '
+            .types[$type].answers | to_entries
+            | if map(.key) == ["kind", "database", "api"] then map("\(.key)=\(.value)") | join(" ")
+              else error("unexpected Kotlin catalogue answer keys or order") end
+          ' "$contract")
+          echo "answers=$answers" >> "$GITHUB_OUTPUT"
           cat app/swhurl.yaml
 
       # What this image needs, for the platform's image automation: one config label from swhurl.yaml and the
-      # events document it names, by the platform's own reader (checked out above). Both builds below carry
+      # documents it names, by the platform's own reader (checked out above). Both builds below carry
       # it; each publishing run builds its own image, and template main also publishes it as a seed.
       - name: What the image states
         id: declaration
@@ -165,7 +168,7 @@ jobs:
       - name: Image name and tag
         id: meta
         env:
-          ANSWERS: ${{ inputs.answers }}
+          ANSWERS: ${{ steps.render.outputs.answers }}
           TEMPLATE: ${{ inputs.template }}
         run: |
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
@@ -315,12 +318,11 @@ jobs:
           echo "smoke test passed ($kind${database:+, $database})"
 
       # Every app type asserts what its image states, before the seed publishes it: the label is on the image
-      # the smoke test ran, it is the document the source makes, and it says what the answers say. The job type
-      # states `job`, which v2 refuses: a job image is not an instance.
+      # the smoke test ran, it is the document the source makes, and it says what the catalogue answers say.
       - name: The image states its declaration (template only)
         if: inputs.template
         env:
-          ANSWERS: ${{ inputs.answers }}
+          ANSWERS: ${{ steps.render.outputs.answers }}
           SOURCE_LABEL: ${{ steps.declaration.outputs.labels }}
         run: |
           set -Eeuo pipefail
@@ -367,7 +369,7 @@ jobs:
       - name: Publish the smoke-tested image as new apps' seed (template main)
         if: inputs.template && github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          ANSWERS: ${{ inputs.answers }}
+          ANSWERS: ${{ steps.render.outputs.answers }}
         run: |
           set -Eeuo pipefail
           tag="$SEED_IMAGE:seed-$GITHUB_SHA-$(printf '%s' "$ANSWERS" | sed 's/[a-z]*=//g; s/ /-/g')"
