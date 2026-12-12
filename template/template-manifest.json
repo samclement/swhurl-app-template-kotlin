@@ -1,0 +1,11 @@
+[
+  {"path": "migrations/001_events.sql", "answer": "database", "equals": "sqlite"},
+  {"path": "src/main/kotlin/com/swhurl/app/Database.kt", "answer": "database", "equals": "sqlite"},
+  {"path": "src/main/kotlin/com/swhurl/app/HttpController.kt.tmpl", "answer": "kind", "equals": "web"},
+  {"path": "src/main/kotlin/com/swhurl/app/Worker.kt.tmpl", "answer": "kind", "equals": "worker"},
+  {"path": "src/main/resources/openapi.yaml.tmpl", "answer": "api", "equals": "openapi"},
+  {"path": "src/test/kotlin/com/swhurl/app/DatabaseTest.kt", "answer": "database", "equals": "sqlite"},
+  {"path": "src/test/kotlin/com/swhurl/app/HttpTest.kt.tmpl", "answer": "kind", "equals": "web"},
+  {"path": "src/test/kotlin/com/swhurl/app/OpenApiTest.kt", "answer": "api", "equals": "openapi"},
+  {"path": "src/test/kotlin/com/swhurl/app/WorkerTest.kt.tmpl", "answer": "kind", "equals": "worker"}
+]

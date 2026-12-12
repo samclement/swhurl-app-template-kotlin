@@ -7,10 +7,10 @@
   "dependencyDashboard": true,
   "customManagers": [
     {
-      "description": "Micronaut's platform version lives in gradle.properties (micronautVersion), where Gradle's own manager does not look; gradle.properties.jinja is the template's copy.",
+      "description": "Micronaut's platform version lives in gradle.properties (micronautVersion), where Gradle's own manager does not look; gradle.properties.tmpl is the template's copy.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/(^|/)gradle\\.properties(\\.jinja)?$/"
+        "/(^|/)gradle\\.properties(\\.tmpl)?$/"
       ],
       "matchStrings": [
         "micronautVersion=(?<currentValue>\\S+)"

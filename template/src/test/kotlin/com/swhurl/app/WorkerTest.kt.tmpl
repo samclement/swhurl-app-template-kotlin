@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test
 // The worker runs on its interval (100 ms here).
 @MicronautTest
 @Property(name = "work.interval.ms", value = "100")
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
 @Property(name = "database.path", value = "build/test-worker.db")
-{%- endif %}
+[[- end ]]
 class WorkerTest {
     @Inject
     lateinit var worker: Worker

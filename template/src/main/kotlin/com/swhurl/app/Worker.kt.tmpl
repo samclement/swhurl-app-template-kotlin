@@ -13,9 +13,9 @@ import org.slf4j.LoggerFactory
 class Worker(
     @Value("\${otel.service.name:swhurl-app}") private val serviceName: String,
     private val events: Events,
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
     private val database: Database,
-{%- endif %}
+[[- end ]]
 ) {
     private val log = LoggerFactory.getLogger(Worker::class.java)
     val runs = AtomicLong()
@@ -32,9 +32,9 @@ class Worker(
     @Scheduled(initialDelay = "0s", fixedDelay = "\${work.interval.ms:60000}ms")
     fun work() {
         try {
-{%- if database == 'sqlite' %}
+[[- if eq .Database "sqlite" ]]
             database.recordRun(serviceName)
-{%- endif %}
+[[- end ]]
             // An example of publishing: "worked" is described in asyncapi.yaml, which is what lets other
             // apps find it and subscribe. Off the platform the payload is still checked, and nothing is sent.
             events.publish("worked", mapOf("at" to java.time.Instant.now().toString()))

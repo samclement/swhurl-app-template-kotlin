@@ -4,7 +4,9 @@ A minimal [Micronaut](https://micronaut.io/) service in Kotlin that runs on the 
 
 ## Start a new app
 
-In the platform console, **New app** → stack **kotlin**, or from a checkout of the platform:
+The platform console and `make app-repo` still use the previously published Copier revision. This
+checkout is the offline Go-renderer migration, not a production cutover. To create an app with the
+current platform, use **New app** → stack **kotlin**, or from a checkout of the platform:
 
 ```bash
 make app-repo NAME=<app> STACK=kotlin ANSWERS="kind=web database=sqlite"
@@ -16,31 +18,26 @@ Either creates the public repository `samclement/<app>`, waits for its first ima
 
 ## How this repository is laid out
 
-A [Copier](https://copier.readthedocs.io/) template, like the [TypeScript one](https://github.com/samclement/swhurl-app-template-typescript): `template/` is the app, and [`copier.yml`](copier.yml) asks for its name, description and features. The features come in three fixed sets, the platform's [app types](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#app-types) built with Kotlin; the last question's validator refuses any other set:
+`template/` is a local source tree for the platform's Go renderer (see §37 of
+`docs/iteration-2-plan.md` in the pinned platform checkout). Its catalogue (`v2/contract/stacks.json`)
+selects the feature answers for Kotlin's two app types, `api` and `worker`. Pass the type, not a
+custom combination of answers.
 
-| Type | `kind` | `database` | `api` |
-| --- | --- | --- | --- |
-| API (the defaults) | `web` | `sqlite` | `openapi` |
-| Worker | `worker` | `none` | `none` |
-| Scheduled job | `job` | `none` | `none` |
-
-| Question | What it adds |
+| Answer | What it adds |
 | --- | --- |
-| `kind` | `web`: an HTTP service on 8080 with `GET /healthz` (`HttpController.kt`). `worker`: no HTTP server; `Worker.kt` does one unit of work every `WORK_INTERVAL_MS` (default a minute); the platform makes it private. `job`: one run on the platform's schedule that does its work and exits (`Job.kt`) |
+| `kind` | `web`: an HTTP service on 8080 with `GET /healthz` (`HttpController.kt`). `worker`: no HTTP server; `Worker.kt` does one unit of work every `WORK_INTERVAL_MS` (default a minute); the platform makes it private. |
 | `database` | A SQLite database at `DATABASE_PATH` (`Database.kt`, the `sqlite-jdbc` driver), on a volume the platform keeps and backs up nightly, with migrations in `migrations/NNN_name.sql` applied once each at startup |
 | `api` | Micronaut OpenAPI writes the API description from the controllers at build time; `src/main/resources/openapi.yaml` is that description, committed (`./gradlew openapi`), served at `/openapi.yaml` and named in `swhurl.yaml` (`provides.api`, `provides.apiFile`), so the platform can show other apps what they can call. A test fails while the file and the routes disagree |
 
 Every app also has `src/main/resources/asyncapi.yaml`, describing the events it publishes ([AsyncAPI 3](https://www.asyncapi.com/docs)) with an example event (`visited` for web, `worked` otherwise), named in `swhurl.yaml` (`provides.eventsFile`): `events.publish()` refuses an event that is not in the file or a payload that does not fit its schema. An app that publishes nothing keeps the file with no channels. Every app also declares the example feature flag `shout`.
 
-The Template workflow builds each type. A new type, or a changed one, is a line in that matrix, in the validator's list and in the platform's `types` (`v2/contract/stacks.json`); a changed type keeps its old set in the validator until no app records it.
+Paths are literal. Only `.tmpl` bodies interpret `[[ ]]`; the suffix is removed on output. The root [`template-manifest.json`](template/template-manifest.json) lists files included only for an exact catalogue answer, such as the SQLite migrations. Unlisted files are unconditional. `build.gradle.kts` is literal, so Renovate can update every version in it: it reads the answers from `gradle.properties`, whose `micronautVersion` Renovate updates through a rule in the preset. The Kotlin standard library and `kotlin-reflect` take the Kotlin plugin's version, so one update moves all of Kotlin.
 
-A file named `{% if kind == 'web' %}HttpController.kt{% endif %}` exists only for that answer; `*.jinja` files are rendered. `build.gradle.kts` is not a template, so Renovate can update every version in it: it reads the answers from `gradle.properties`, whose `micronautVersion` Renovate updates through a rule in the preset. The Kotlin standard library and `kotlin-reflect` take the Kotlin plugin's version, so one update moves all of Kotlin. Each app keeps `.copier-answers.yml` for later `copier update`.
-
-Shared by every Kotlin app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The **Template** workflow renders each app type and runs `app.yml` on each for every pull request.
+Shared by every Kotlin app and kept at the top level: [`.github/workflows/app.yml`](.github/workflows/app.yml), the checks and image build each app's `container.yml` calls, and [`renovate-preset.json`](renovate-preset.json). The generated caller still pins the released workflow; the template repository's Copier-based CI needs the [release bootstrap](#release-bootstrap) before it can check this source tree.
 
 ## The contract with the platform
 
-[`swhurl.yaml`](template/swhurl.yaml.jinja) tells the platform what this app is, what its image needs and what it offers, under one comment per kind: its identity (`version`, `stack`, `kind`); its needs (port, health path, user, telemetry, resources and, when used, a database and secret names); its offers (its API and events documents, feature flags). Each field's kind is listed in the platform's [apps guide](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#swhurlyaml). What the platform allows the app (its grants: team, who can reach it, the apps it calls, the events it receives, alerts) is never in it: it is set on the platform.
+[`swhurl.yaml`](template/swhurl.yaml.tmpl) tells the platform what this app is, what its image needs and what it offers, under one comment per kind: its identity (`version`, `stack`, `kind`); its needs (port, health path, user, telemetry, resources and, when used, a database and secret names); its offers (its API and events documents, feature flags). Each field's kind is listed in the platform's [apps guide](https://github.com/samclement/swhurl-platform/blob/main/docs/apps.md#swhurlyaml). What the platform allows the app (its grants: team, who can reach it, the apps it calls, the events it receives, alerts) is never in it: it is set on the platform.
 
 | | Value | Where |
 | --- | --- | --- |
@@ -64,12 +61,18 @@ The JVM runs with `-XX:TieredStopAtLevel=1` (only the fast JIT tier: start-up in
 
 ## Local development
 
-Render an app first, then in it (needs a JDK 25; Gradle downloads everything else):
+From this repository, with `PLATFORM` pointing to a local platform checkout at
+`13339625f878ad3ad060bebca22fb185df502c92`, render to a new output directory. This is a local
+render, with no repository creation or seed lookup; running the app locally needs a JDK 25.
 
 ```bash
-uvx copier copy --vcs-ref HEAD --data app_name=try-it . /tmp/try-it && cd /tmp/try-it
+work=$(mktemp -d)
+go build -C "$PLATFORM/v2" -o "$work/swhurl-v2" ./cmd/swhurl-v2
+"$work/swhurl-v2" app-template render --template template --contract "$PLATFORM/v2/contract/stacks.json" \
+  --stack kotlin --type api --app try-it --out "$work/try-it"
+cd "$work/try-it"
 ./gradlew run                           # the agent stays off locally (the image loads it)
-curl http://localhost:8080/healthz      # web
+curl http://localhost:8080/healthz      # web, from another terminal
 ./gradlew check                         # compile and tests, as CI does
 ```
 
@@ -81,14 +84,39 @@ First builds import the template's shared registry cache, with separate tags for
 
 The run that publishes an image builds, tests and smoke-tests it itself, so the tag and the image's `org.opencontainers.image.revision` label name the same commit; a PR image is never republished, and the generated caller grants only `contents: read` and `packages: write`.
 
-The workflow builds the platform's Go declaration producer from an immutable platform revision, using that module's pinned Go version and dependency checksums. Its source and binary stay outside the app's Docker context. `swhurl-v2 image-declaration --app-dir .` reads `swhurl.yaml` and the documents it names; a refusal stops the build before publication, without a Python fallback. Template CI checks the image's version-2 declaration, minimum memory and exact API/events/flags document bytes. uv/Python remains for template-only Copier rendering, and the runner's Python standard library for smoke-test assertions; ordinary app declaration production needs neither uv nor PyYAML.
+The workflow builds the platform's Go declaration producer from an immutable platform revision, using that module's pinned Go version and dependency checksums. Its source and binary stay outside the app's Docker context. `swhurl-v2 image-declaration --app-dir .` reads `swhurl.yaml` and the documents it names; a refusal stops the build before publication, without a Python fallback. The local template check asserts the image's version-2 declaration, minimum memory and exact API/events/flags document bytes.
 
 [Renovate](https://docs.renovatebot.com/) opens the update pull requests; each app's `renovate.json` extends this repository's [`renovate-preset.json`](renovate-preset.json): minor, patch and digest updates merge themselves once every check passes, majors wait for you, and Kotlin and Micronaut plugins are grouped. Keep tests for what the app does; an app without them should set `"automerge": false`.
 
-## Template updates
+## Verify the template offline
 
-The platform catalogue pins a tested template commit. Releases have immutable version tags, which Copier records in `.copier-answers.yml` even when copying by commit. Renovate's Copier manager proposes complete template updates from these tags, using the saved answers and preserving independent app edits. Copier PRs always require manual review; resolve any conflict markers before merging. The Container workflow runs app checks on the PR and publishes only after a main merge.
+Run `bash check-template.sh` with the pinned local platform checkout (`SWHURL_PLATFORM` overrides
+its path), Go 1.26 or newer with the platform modules cached, Git with `clone --revision`, Python 3,
+cached `uvx copier@9.18.2`, and local Podman with the Dockerfile's Java 25 and distroless base
+images. Gradle needs its wrapper and build dependencies available in the container build or from
+their normal repositories.
 
-For existing apps with a commit hash in their answers file, bootstrap to a released tag with `uvx copier@9.18.2 update --skip-answered --defaults --vcs-ref v0.1.0` on a clean branch and review the diff. Commit it and open a PR; do not edit `_commit` by hand. No template credential or scheduled updater is needed.
+For `api` and `worker`, this compares the whole generated tree, including executable bits, to Copier
+9.18.2 at `12de37bc2d7c84ee36bc44295a2aa9459aebd5a6` (the pre-migration source). The only
+output exception is `.copier-answers.yml`: no renderer-generated file, update bookkeeping, app name
+or description. Instead the creator writes just `_commit` (the acquired template's verified full SHA)
+and `kind`, `database`, `api` (the selected catalogue answers) after rendering, refusing to overwrite
+an existing file. The local check verifies a scratch checkout of the historical pin and writes the
+metadata in a separate fixture. Working-tree renders stay metadata-free. The file feeds the existing
+seed lookup; it does not enable `copier update` for new Go-rendered apps.
 
-A template release can reuse the current Container workflow tag when its checks have not changed. Workflow upgrades still arrive as reviewed version updates. Renovate needs permission to update workflow files when a template release changes that pin; the installed GitHub App already writes workflow updates here.
+The script also checks names and declarations with the platform CLI, builds both images (running
+Gradle `check shadowJar copyAgent` inside each build), compares each image's declaration to the
+source, and runs the read-only smoke and SQLite restart checks. It does not publish images.
+
+## Release bootstrap
+
+Keep the platform's existing Copier pins and the released generated workflow pins during offline
+verification. Do not publish this checkout as a working remote template: the existing Template
+workflow still calls Copier. With operator approval, publish the exact platform renderer revision,
+then wire and release the matching reusable workflows against immutable published inputs. Advance
+the generated caller pins only after that release. Verify the final template commits and both seed
+images (including their revision labels and the first-run lookup) before repinning the platform and
+switching the console and `app-repo` to the Go creator. That creator must write the seed metadata
+successfully before it takes a snapshot or creates a repository; the renderer itself never looks up
+a Git revision or writes provenance.

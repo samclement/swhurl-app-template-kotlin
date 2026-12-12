@@ -1,0 +1,4 @@
+micronaut.application.name=${swhurl.app:[[ .AppName ]]}
+[[- if eq .Kind "web" ]]
+micronaut.server.port=8080
+[[- end ]]
